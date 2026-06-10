@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ВТ-4 Калькулятор</title>
+<style>
+  /* ── DARK THEME (default) ── */
+  :root {
+    --bg:       #151c28;
+    --surface:  #1e2736;
+    --surface2: #242f42;
+    --border:   transparent;
+    --shadow:   0 2px 12px rgba(0,0,0,0.35);
+    --shadow-sm:0 1px 4px rgba(0,0,0,0.25);
+    --accent:   #4f7fff;       /* indigo-blue кнопки */
+    --accent-h: #3a68e8;       /* hover */
+    --accent-text: #ffffff;
+    --result-bg:#1e2736;       /* итог — тот же surface, выделяется шрифтом */
+    --result-accent: #4f7fff;  /* большие цифры */
+    --text:     #e4eaf5;
+    --muted:    #6b80a0;
+    --faint:    #323f56;
+    --red:      #e05a5a;
+    --green:    #4caf7d;
+    --radius:   14px;
+    --font:     'Segoe UI', system-ui, sans-serif;
+  }
+
+  /* ── LIGHT THEME ── */
+  html.light {
+    --bg:        #f0f4f8;
+    --surface:   #ffffff;
+    --surface2:  #f5f7fb;
+    --border:    transparent;
+    --shadow:    0 2px 16px rgba(30,50,100,0.10);
+    --shadow-sm: 0 1px 4px rgba(30,50,100,0.07);
+    --accent:    #3a3f4a;
+    --accent-h:  #2e3340;
+    --accent-text: #ffffff;
+    --result-bg: #1A1A1A;
+    --result-accent: #ffffff;
+    --text:      #1a2535;
+    --muted:     #5a6e8a;
+    --faint:     #e4eaf3;
+    --red:       #c0392b;
+    --green:     #2e7d52;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    padding: 0 0 80px 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    padding: 16px 20px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2px;
+  }
+
+  .star-icon {
+    width: 30px; height: 30px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    padding-left: 40px;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    padding: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid var(--faint);
+  }
+
+  .card-num {
+    width: 22px; height: 22px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    color: #fff;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .card-body { padding: 14px 16px; }
+
+  /* ── TOGGLE BUTTONS ── */
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .toggle-btn {
+    background: var(--surface2);
+    border: none;
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 9px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+    line-height: 1.3;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .toggle-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    box-shadow: 0 3px 10px rgba(79,127,255,0.35);
+  }
+
+  .toggle-btn:hover:not(.active) {
+    color: var(--text);
+    background: var(--faint);
+  }
+
+  /* ── INPUT ROW ── */
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 4px 4px 4px 14px;
+    transition: box-shadow 0.15s;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .input-row:focus-within {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .input-label {
+    font-size: 13px;
+    color: var(--muted);
+    flex-shrink: 0;
+    min-width: 60px;
+  }
+
+  .input-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    font-family: var(--font);
+    padding: 9px 0;
+    min-width: 0;
+  }
+
+  .input-row input::placeholder { color: var(--faint); }
+
+  /* ── SCORE BADGE ── */
+  .score-badge {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 64px;
+    text-align: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .score-badge.has-score {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(79,127,255,0.4);
+  }
+
+  .input-hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 7px;
+    padding-left: 2px;
+  }
+
+  .or-label {
+    text-align: center;
+    font-size: 11px;
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 8px 0;
+  }
+
+  /* ── RESULT CARD ── */
+  .result-card {
+    background: var(--result-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .result-header {
+    padding: 13px 18px 11px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .result-body { padding: 18px; }
+
+  .total-score {
+    font-size: 52px;
+    font-weight: 800;
+    color: var(--result-accent);
+    line-height: 1;
+    margin-bottom: 3px;
+    letter-spacing: -2px;
+  }
+
+  .total-label {
+    font-size: 13px;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 18px;
+  }
+
+  /* rank badges — адаптируем под тёмный фон result-card */
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .rank-kms  { background: rgba(139,92,246,0.25); color: #c4b5fd; }
+  .rank-1    { background: rgba(76,175,125,0.25); color: #6ee7b7; }
+  .rank-2    { background: rgba(79,127,255,0.30); color: #93c5fd; }
+  .rank-3    { background: rgba(250,204,21,0.20); color: #fde68a; }
+  .rank-fail { background: rgba(224,90,90,0.25);  color: #fca5a5; }
+  .rank-none { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.35); }
+
+  /* ── BREAKDOWN ── */
+  .breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+  }
+
+  .breakdown-name { color: rgba(255,255,255,0.45); }
+  .breakdown-pts  { font-weight: 700; color: rgba(255,255,255,0.75); }
+  .breakdown-pts.zero { color: rgba(255,255,255,0.2); }
+
+  /* ── RESET & THEME BTN ── */
+  .reset-btn {
+    width: 100%;
+    margin-top: 14px;
+    background: rgba(255,255,255,0.06);
+    border: none;
+    color: rgba(255,255,255,0.35);
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .reset-btn:hover { background: rgba(224,90,90,0.2); color: #fca5a5; }
+
+  .error-msg {
+    font-size: 11px;
+    color: var(--red);
+    margin-top: 5px;
+    padding-left: 2px;
+  }
+
+  .theme-btn {
+    background: var(--surface2);
+    border: none;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 10px;
+    font-size: 18px;
+    line-height: 1;
+    margin-left: auto;
+    transition: background 0.15s;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .theme-btn:hover { background: var(--faint); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="star-icon">⭐</div>
+    <h1>ВТ-4 Военное многоборье</h1>
+    <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Сменить тему">🌙</button>
+  </div>
+  <div class="subtitle">Калькулятор баллов</div>
+</div>
+
+<div class="main">
+
+  <!-- 0. Форма одежды -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">0</div>
+      <div class="card-title">Форма одежды</div>
+    </div>
+    <div class="card-body">
+      <div class="toggle-group">
+        <button class="toggle-btn active" onclick="setUniform('boots')" id="btn-boots">🥾 В сапогах</button>
+        <button class="toggle-btn" onclick="setUniform('shoes')" id="btn-shoes">👟 В ботинках</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Подтягивания / Подъём переворотом -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">1</div>
+      <div class="card-title">Упражнение 1 — Силовое</div>
+    </div>
+    <div class="card-body">
+      <div class="toggle-group">
+        <button class="toggle-btn active" onclick="setEx(1,'pullup')" id="btn-1-pullup">Подтягивания</button>
+        <button class="toggle-btn" onclick="setEx(1,'muscleup')" id="btn-1-muscleup">Подъём переворотом</button>
+      </div>
+      <div class="input-row">
+        <span class="input-label">Кол-во раз</span>
+        <input type="number" id="ex1-val" placeholder="0" min="0" max="69" oninput="calcEx(1)">
+        <div class="score-badge" id="ex1-score">—</div>
+      </div>
+      <div class="input-hint" id="ex1-hint">Введите количество раз</div>
+    </div>
+  </div>
+
+  <!-- 2. Бег 60 / 100 м -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">2</div>
+      <div class="card-title">Упражнение 2 — Спринт</div>
+    </div>
+    <div class="card-body">
+      <div class="toggle-group">
+        <button class="toggle-btn active" onclick="setEx(2,'run60')" id="btn-2-run60">Бег 60 м</button>
+        <button class="toggle-btn" onclick="setEx(2,'run100')" id="btn-2-run100">Бег 100 м</button>
+      </div>
+      <div class="input-row">
+        <span class="input-label">Секунды</span>
+        <input type="number" id="ex2-val" placeholder="0.0" min="0" step="0.1" oninput="calcEx(2)">
+        <div class="score-badge" id="ex2-score">—</div>
+      </div>
+      <div class="input-hint" id="ex2-hint">Например: 9.3</div>
+    </div>
+  </div>
+
+  <!-- 3. Бег 1 / 3 км -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">3</div>
+      <div class="card-title">Упражнение 3 — Кросс</div>
+    </div>
+    <div class="card-body">
+      <div class="toggle-group">
+        <button class="toggle-btn active" onclick="setEx(3,'run1k')" id="btn-3-run1k">Бег 1 км</button>
+        <button class="toggle-btn" onclick="setEx(3,'run3k')" id="btn-3-run3k">Бег 3 км</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <div class="input-row" style="flex:1">
+          <span class="input-label">Мин:Сек</span>
+          <input type="text" id="ex3-val" placeholder="3:30" oninput="calcEx(3)">
+        </div>
+        <div class="score-badge" id="ex3-score" style="align-self:center">—</div>
+      </div>
+      <div class="input-hint" id="ex3-hint">Формат: мин:сек — например 3:45</div>
+      <div class="error-msg" id="ex3-error"></div>
+    </div>
+  </div>
+
+  <!-- 4. Полоса препятствий -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">4</div>
+      <div class="card-title">Упражнение 4 — Полоса</div>
+    </div>
+    <div class="card-body">
+      <div class="toggle-group" style="grid-template-columns:1fr 1fr 1fr;">
+        <button class="toggle-btn active" onclick="setEx(4,'oku')" id="btn-4-oku" style="font-size:12px;">Полоса ОКУ</button>
+        <button class="toggle-btn" onclick="setEx(4,'vmf')" id="btn-4-vmf" style="font-size:12px;">Полоса ВМФ</button>
+        <button class="toggle-btn" onclick="setEx(4,'loping')" id="btn-4-loping" style="font-size:12px;">Лопинг</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <div class="input-row" style="flex:1">
+          <span class="input-label" id="ex4-label">Мин:Сек</span>
+          <input type="text" id="ex4-val" placeholder="2:00" oninput="calcEx(4)">
+        </div>
+        <div class="score-badge" id="ex4-score" style="align-self:center">—</div>
+      </div>
+      <div class="input-hint" id="ex4-hint">Формат: мин:сек — например 2:05 (ОКУ, ВМФ) или секунды 48.5 (Лопинг)</div>
+      <div class="error-msg" id="ex4-error"></div>
+    </div>
+  </div>
+
+  <!-- Итого -->
+  <div class="result-card">
+    <div class="result-header">Итоговый результат</div>
+    <div class="result-body">
+      <div class="total-score" id="total-score">0</div>
+      <div class="total-label">баллов из 4 упражнений</div>
+      <div class="rank-badge rank-none" id="rank-badge">Введите результаты упражнений</div>
+      <div class="breakdown" id="breakdown"></div>
+      <button class="reset-btn" onclick="resetAll()">↺ Сбросить все результаты</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+const state = {
+  uniform: 'boots',
+  ex1: 'pullup',
+  ex2: 'run60',
+  ex3: 'run1k',
+  ex4: 'oku',
+  scores: [0, 0, 0, 0],
+  names: ['—', '—', '—', '—']
+};
+
+// ─── TABLES ──────────────────────────────────────────────
+
+// Подтягивания: rows = десятки (0..6), cols = единицы (0..9), value = score
+// Индекс: row*10+col = количество раз
+const pullupTable = {
+  60:1860,61:1840,62:1820,63:1800,64:1780,65:1760,66:1740,67:1720,68:1700,69:1680,
+  50:1460,51:1440,52:1420,53:1400,54:1380,55:1360,56:1340,57:1320,58:1300,59:1280,
+  40:1260,41:1240,42:1220,43:1200,44:1180,45:1160,46:1140,47:1120,48:1100,49:1080,
+  30:1060,31:1040,32:1020,33:1000,34:970,35:940,36:910,37:880,38:850,39:820,
+  20:790,21:760,22:730,23:700,24:670,25:640,26:610,27:580,28:550,29:520,
+  10:490,11:460,12:430,13:400,14:375,15:350,16:325,17:300,18:275,19:250,
+  0:0,1:25,2:50,3:75,4:100,5:125,6:150,7:175,8:200,9:225
+};
+
+// Подъём переворотом
+const muscleupTable = {
+  50:1540,51:1520,52:1500,53:1480,54:1460,55:1440,56:1420,57:1400,58:1380,59:1360,
+  40:1340,41:1320,42:1300,43:1280,44:1260,45:1240,46:1220,47:1200,48:1180,49:1160,
+  30:1140,31:1120,32:1100,33:1080,34:1060,35:1040,36:1020,37:1000,38:965,39:930,
+  20:895,21:860,22:825,23:790,24:755,25:720,26:685,27:650,28:615,29:580,
+  10:545,11:510,12:475,13:440,14:410,15:380,16:350,17:320,18:290,19:260,
+  0:0,1:25,2:50,3:75,4:100,5:125,6:150,7:175,8:200,9:230
+};
+
+// Бег 100м: ключ = время*10 (целые десятые секунды), значение = [очки_сапоги, очки_ботинки]
+function buildRunTable(data) {
+  // data: array of [time_str, ...scores_per_tenth]
+  const map = {};
+  data.forEach(([t, ...scores]) => {
+    const base = Math.round(parseFloat(t)*10);
+    scores.forEach((s, i) => { map[base+i] = s; });
+  });
+  return map;
+}
+
+const run100Boots = buildRunTable([
+  ['12.0',1320,1280,1240,1200,1160,1120,1080,1040,1000,975],
+  ['13.0',950,925,900,875,850,825,800,775,750,725],
+  ['14.0',700,675,650,625,600,575,550,525,500,475],
+  ['15.0',450,425,400,375,350,325,300,275,250,225],
+  ['16.0',200,175,150,125,100,75,50,25,0,0]
+]);
+
+const run100Shoes = buildRunTable([
+  ['12.0',1120,1080,1040,1000,975,950,925,900,875,850],
+  ['13.0',825,800,775,750,725,700,675,650,625,600],
+  ['14.0',575,550,525,500,475,450,425,400,375,350],
+  ['15.0',325,300,275,250,225,200,175,150,125,100],
+  ['16.0',75,50,25,0,0,0,0,0,0,0]
+]);
+
+const run60Boots = buildRunTable([
+  ['8.0',1080,1040,1000,975,950,925,900,875,850,825],
+  ['9.0',800,775,750,725,700,675,650,625,600,575],
+  ['10.0',550,525,500,475,450,425,400,375,350,325],
+  ['11.0',300,275,250,225,200,175,150,125,100,75],
+  ['12.0',50,25,0,0,0,0,0,0,0,0]
+]);
+
+const run60Shoes = buildRunTable([
+  ['7.0',1280,1240,1200,1160,1120,1080,1040,1000,975,950],
+  ['8.0',925,900,875,850,825,800,775,750,725,700],
+  ['9.0',675,650,625,600,575,550,525,500,475,450],
+  ['10.0',425,400,375,350,325,300,275,250,225,200],
+  ['11.0',175,150,125,100,75,50,25,0,0,0]
+]);
+
+// Бег 3км: ключ = totalSeconds, значение = [boots, shoes]
+function buildTimeTable(data, uniform) {
+  // data: [['M:D', s0,s1,...s9], ...]
+  // M:D = минуты и десятки секунд
+  const map = {};
+  data.forEach(([t, ...scores]) => {
+    const [mStr, dStr] = t.split(':');
+    const m = parseInt(mStr), d = parseInt(dStr);
+    const baseSec = m*60 + d*10;
+    scores.forEach((s, i) => { map[baseSec+i] = s; });
+  });
+  return map;
+}
+
+const run3kBoots = buildTimeTable([
+  ['10:2',1000,995,990,985,980,975,970,965,960,955],
+  ['10:3',950,945,940,935,930,925,920,915,910,905],
+  ['10:4',900,895,890,885,880,875,870,865,860,855],
+  ['10:5',850,850,840,835,830,825,820,815,810,805],
+  ['11:0',800,795,790,785,780,775,770,765,760,755],
+  ['11:1',750,745,740,735,730,725,720,715,710,705],
+  ['11:2',700,695,690,685,680,675,670,665,660,655],
+  ['11:3',650,645,640,635,630,625,620,615,610,605],
+  ['11:4',600,595,590,585,580,575,570,565,560,555],
+  ['11:5',550,545,540,535,530,525,520,515,510,505],
+  ['12:0',500,495,490,485,480,475,470,465,460,455],
+  ['12:1',450,445,440,435,430,425,420,415,410,405],
+  ['12:2',400,395,390,385,380,375,370,365,360,355],
+  ['12:3',350,345,340,335,330,325,320,315,310,305],
+  ['12:4',300,295,290,285,280,275,270,265,260,255],
+  ['12:5',250,245,240,235,230,225,220,215,210,205],
+  ['13:0',200,195,190,185,180,175,170,165,160,155],
+  ['13:1',150,145,140,135,130,125,120,115,110,105],
+  ['13:2',100,95,90,85,80,75,70,65,60,55],
+  ['13:3',50,45,40,35,30,25,20,15,10,5]
+]);
+
+const run3kShoes = buildTimeTable([
+  ['10:0',1000,995,990,985,980,975,970,965,960,955],
+  ['10:1',950,945,940,935,930,925,920,915,910,905],
+  ['10:2',900,895,890,885,880,875,870,865,860,855],
+  ['10:3',850,850,840,835,830,825,820,815,810,805],
+  ['10:4',800,795,790,785,780,775,770,765,760,755],
+  ['10:5',750,745,740,735,730,725,720,715,710,705],
+  ['11:0',700,695,690,685,680,675,670,665,660,655],
+  ['11:1',650,645,640,635,630,625,620,615,610,605],
+  ['11:2',600,595,590,585,580,575,570,565,560,555],
+  ['11:3',550,545,540,535,530,525,520,515,510,505],
+  ['11:4',500,495,490,485,480,475,470,465,460,455],
+  ['11:5',450,445,440,435,430,425,420,415,410,405],
+  ['12:0',400,395,390,385,380,375,370,365,360,355],
+  ['12:1',350,345,340,335,330,325,320,315,310,305],
+  ['12:2',300,295,290,285,280,275,270,265,260,255],
+  ['12:3',250,245,240,235,230,225,220,215,210,205],
+  ['12:4',200,195,190,185,180,175,170,165,160,155],
+  ['12:5',150,145,140,135,130,125,120,115,110,105],
+  ['13:0',100,95,90,85,80,75,70,65,60,55],
+  ['13:1',50,45,40,35,30,25,20,15,10,5]
+]);
+
+// Бег 1км
+const run1kBoots = buildTimeTable([
+  ['3:1',1050,1045,1040,1035,1030,1025,1020,1015,1010,1005],
+  ['3:2',1000,990,980,970,960,950,940,930,920,910],
+  ['3:3',900,890,880,870,860,850,840,830,820,810],
+  ['3:4',800,790,780,770,760,750,740,730,720,710],
+  ['3:5',700,690,680,670,660,650,640,630,620,610],
+  ['4:0',600,595,590,585,580,575,570,565,560,555],
+  ['4:1',550,545,540,535,530,525,520,515,510,505],
+  ['4:2',500,495,490,485,480,475,470,465,460,455],
+  ['4:3',450,445,440,435,430,425,420,415,410,405],
+  ['4:4',400,395,390,385,380,375,370,365,360,355],
+  ['4:5',350,345,340,335,330,325,320,315,310,305],
+  ['5:0',300,295,290,285,280,275,270,265,260,255],
+  ['5:1',250,245,240,235,230,225,220,215,210,205],
+  ['5:2',200,195,190,185,180,175,170,165,160,155],
+  ['5:3',150,145,140,135,130,125,120,115,110,105],
+  ['5:4',100,95,90,85,80,75,70,65,60,55],
+  ['5:5',50,45,40,35,30,25,20,15,10,5]
+]);
+
+const run1kShoes = buildTimeTable([
+  ['3:0',1050,1045,1040,1035,1030,1025,1020,1015,1010,1005],
+  ['3:1',1000,990,980,970,960,950,940,930,920,910],
+  ['3:2',900,890,880,870,860,850,840,830,820,810],
+  ['3:3',800,790,780,770,760,750,740,730,720,710],
+  ['3:4',700,690,680,670,660,650,640,630,620,610],
+  ['3:5',600,595,590,585,580,575,570,565,560,555],
+  ['4:0',550,545,540,535,530,525,520,515,510,505],
+  ['4:1',500,495,490,485,480,475,470,465,460,455],
+  ['4:2',450,445,440,435,430,425,420,415,410,405],
+  ['4:3',400,395,390,385,380,375,370,365,360,355],
+  ['4:4',350,345,340,335,330,325,320,315,310,305],
+  ['4:5',300,295,290,285,280,275,270,265,260,255],
+  ['5:0',250,245,240,235,230,225,220,215,210,205],
+  ['5:1',200,195,190,185,180,175,170,165,160,155],
+  ['5:2',150,145,140,135,130,125,120,115,110,105],
+  ['5:3',100,95,90,85,80,75,70,65,60,55],
+  ['5:4',50,45,40,35,30,25,20,15,10,5]
+]);
+
+// ОКУ (полоса ОКУ + 200м бег): ключ = totalSeconds
+const okuTable = buildTimeTable([
+  ['1:3',1150,1140,1130,1120,1110,1100,1090,1080,1070,1060],
+  ['1:4',1050,1045,1040,1035,1030,1025,1020,1015,1010,1005],
+  ['1:5',1000,990,980,970,960,950,940,930,920,910],
+  ['2:0',900,890,880,870,860,850,840,830,820,810],
+  ['2:1',800,790,780,770,760,750,740,730,720,710],
+  ['2:2',700,690,680,670,660,650,640,630,620,610],
+  ['2:3',600,590,580,570,560,550,540,530,520,510],
+  ['2:4',500,490,480,470,460,450,440,430,420,410],
+  ['2:5',400,390,380,370,360,350,340,330,320,310],
+  ['3:0',300,0,0,0,0,0,0,0,0,0]
+]);
+
+// ВМФ
+const vmfTable = buildTimeTable([
+  ['2:2',1150,1140,1130,1120,1110,1100,1090,1080,1070,1060],
+  ['2:3',1050,1045,1040,1035,1030,1025,1020,1015,1010,1005],
+  ['2:4',1000,990,980,970,960,950,940,930,920,910],
+  ['2:5',900,890,880,870,860,850,840,830,820,810],
+  ['3:0',800,790,780,770,760,750,740,730,720,710],
+  ['3:1',700,690,680,670,660,650,640,630,620,610],
+  ['3:2',600,590,580,570,560,550,540,530,520,510],
+  ['3:3',500,490,480,470,460,450,440,430,420,410],
+  ['3:4',400,390,380,370,360,350,340,330,320,310],
+  ['3:5',300,290,280,270,260,250,240,230,220,210],
+  ['4:0',200,190,180,170,160,150,140,130,120,110],
+  ['4:1',105,100,95,90,85,0,0,0,0,0]
+]);
+
+// Лопинг: ключ = время*10 десятые
+const lopingTable = buildRunTable([
+  ['43.0',1200,1190,1180,1170,1160,1150,1140,1130,1120,1110],
+  ['44.0',1100,1090,1080,1070,1060,1050,1040,1030,1020,1010],
+  ['45.0',1000,990,980,970,960,950,940,930,920,910],
+  ['46.0',900,890,880,870,860,850,840,830,820,810],
+  ['47.0',800,790,780,770,760,750,740,730,720,710],
+  ['48.0',700,690,680,670,660,650,640,630,620,610],
+  ['49.0',600,590,580,570,560,550,540,530,520,510],
+  ['50.0',500,490,480,470,460,450,440,430,420,410],
+  ['51.0',400,390,380,370,360,350,340,330,320,310],
+  ['52.0',300,0,0,0,0,0,0,0,0,0]
+]);
+
+// ─── LOOKUP FUNCTIONS ────────────────────────────────────
+
+function lookupCount(table, reps) {
+  return table[reps] ?? null;
+}
+
+function lookupRunDecimal(table, secFloat) {
+  const key = Math.round(secFloat * 10);
+  return table[key] ?? null;
+}
+
+function lookupTimeSec(table, totalSeconds) {
+  return table[totalSeconds] ?? null;
+}
+
+function parseMinSec(str) {
+  str = str.trim();
+  const parts = str.split(':');
+  if (parts.length !== 2) return null;
+  const m = parseInt(parts[0]);
+  const s = parseInt(parts[1]);
+  if (isNaN(m) || isNaN(s) || s < 0 || s > 59) return null;
+  return m * 60 + s;
+}
+
+// ─── SETTERS ─────────────────────────────────────────────
+
+function setUniform(u) {
+  state.uniform = u;
+  document.getElementById('btn-boots').classList.toggle('active', u==='boots');
+  document.getElementById('btn-shoes').classList.toggle('active', u==='shoes');
+  [1,2,3,4].forEach(i => calcEx(i));
+}
+
+function setEx(n, choice) {
+  state['ex'+n] = choice;
+  // Toggle buttons
+  const btns = document.querySelectorAll(`[id^="btn-${n}-"]`);
+  btns.forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(`btn-${n}-${choice}`);
+  if (btn) btn.classList.add('active');
+
+  // Update hint & label
+  if (n === 4) {
+    const label = document.getElementById('ex4-label');
+    const hint = document.getElementById('ex4-hint');
+    if (choice === 'loping') {
+      label.textContent = 'Секунды';
+      document.getElementById('ex4-val').placeholder = '48.5';
+      hint.textContent = 'Формат: секунды — например 48.5';
+    } else {
+      label.textContent = 'Мин:Сек';
+      document.getElementById('ex4-val').placeholder = choice === 'oku' ? '2:00' : '3:00';
+      hint.textContent = 'Формат: мин:сек — например ' + (choice === 'oku' ? '2:05' : '2:30');
+    }
+  }
+
+  document.getElementById(`ex${n}-val`).value = '';
+  document.getElementById(`ex${n}-score`).textContent = '—';
+  document.getElementById(`ex${n}-score`).className = 'score-badge';
+  state.scores[n-1] = 0;
+  state.names[n-1] = '—';
+  if (document.getElementById(`ex${n}-error`)) document.getElementById(`ex${n}-error`).textContent = '';
+  updateTotal();
+}
+
+// ─── CALC FUNCTIONS ──────────────────────────────────────
+
+function calcEx(n) {
+  const val = document.getElementById(`ex${n}-val`).value;
+  let score = null;
+  let name = '—';
+
+  if (n === 1) {
+    const reps = parseInt(val);
+    if (!isNaN(reps) && reps >= 0) {
+      const table = state.ex1 === 'pullup' ? pullupTable : muscleupTable;
+      score = lookupCount(table, reps);
+      name = state.ex1 === 'pullup' ? `Подтягивания ×${reps}` : `Подъём переворотом ×${reps}`;
+    }
+  }
+
+  else if (n === 2) {
+    const t = parseFloat(val);
+    if (!isNaN(t) && t > 0) {
+      const isBoots = state.uniform === 'boots';
+      const table = state.ex2 === 'run60'
+        ? (isBoots ? run60Boots : run60Shoes)
+        : (isBoots ? run100Boots : run100Shoes);
+      score = lookupRunDecimal(table, t);
+      name = state.ex2 === 'run60' ? `Бег 60м — ${t}с` : `Бег 100м — ${t}с`;
+    }
+  }
+
+  else if (n === 3) {
+    const errEl = document.getElementById('ex3-error');
+    const totalSec = parseMinSec(val);
+    if (val === '') { errEl.textContent = ''; }
+    else if (totalSec === null) { errEl.textContent = 'Введите время в формате М:СС, например 3:45'; }
+    else {
+      errEl.textContent = '';
+      const isBoots = state.uniform === 'boots';
+      const table = state.ex3 === 'run1k'
+        ? (isBoots ? run1kBoots : run1kShoes)
+        : (isBoots ? run3kBoots : run3kShoes);
+      score = lookupTimeSec(table, totalSec);
+      name = state.ex3 === 'run1k' ? `Бег 1км — ${val}` : `Бег 3км — ${val}`;
+    }
+  }
+
+  else if (n === 4) {
+    const errEl = document.getElementById('ex4-error');
+    if (state.ex4 === 'loping') {
+      const t = parseFloat(val);
+      if (val === '') { errEl.textContent = ''; }
+      else if (isNaN(t) || t <= 0) { errEl.textContent = 'Введите время в секундах, например 48.5'; }
+      else {
+        errEl.textContent = '';
+        score = lookupRunDecimal(lopingTable, t);
+        name = `Лопинг — ${t}с`;
+      }
+    } else {
+      const totalSec = parseMinSec(val);
+      if (val === '') { errEl.textContent = ''; }
+      else if (totalSec === null) { errEl.textContent = 'Введите время в формате М:СС, например 2:05'; }
+      else {
+        errEl.textContent = '';
+        const table = state.ex4 === 'oku' ? okuTable : vmfTable;
+        score = lookupTimeSec(table, totalSec);
+        name = state.ex4 === 'oku' ? `Полоса ОКУ — ${val}` : `Полоса ВМФ — ${val}`;
+      }
+    }
+  }
+
+  const badge = document.getElementById(`ex${n}-score`);
+  if (score !== null && score > 0) {
+    badge.textContent = score;
+    badge.className = 'score-badge has-score';
+    state.scores[n-1] = score;
+    state.names[n-1] = name;
+  } else if (score === 0) {
+    badge.textContent = '0';
+    badge.className = 'score-badge';
+    state.scores[n-1] = 0;
+    state.names[n-1] = name + ' (0 очков)';
+  } else {
+    badge.textContent = '—';
+    badge.className = 'score-badge';
+    state.scores[n-1] = 0;
+    state.names[n-1] = '—';
+  }
+  updateTotal();
+}
+
+function updateTotal() {
+  const total = state.scores.reduce((a,b) => a+b, 0);
+  document.getElementById('total-score').textContent = total;
+
+  const rankEl = document.getElementById('rank-badge');
+  const hasAny = state.scores.some(s => s > 0);
+  const allFilled = [1,2,3,4].every(i => {
+    const v = document.getElementById(`ex${i}-val`).value.trim();
+    return v !== '';
+  });
+
+  if (!hasAny) {
+    rankEl.textContent = 'Введите результаты упражнений';
+    rankEl.className = 'rank-badge rank-none';
+  } else if (!allFilled) {
+    rankEl.textContent = 'Заполните все 4 упражнения';
+    rankEl.className = 'rank-badge rank-none';
+  } else if (total >= 2900) {
+    rankEl.innerHTML = '🏅 КМС — Кандидат в мастера спорта';
+    rankEl.className = 'rank-badge rank-kms';
+  } else if (total >= 2300) {
+    rankEl.innerHTML = '🥇 I разряд';
+    rankEl.className = 'rank-badge rank-1';
+  } else if (total >= 1800) {
+    rankEl.innerHTML = '🥈 II разряд';
+    rankEl.className = 'rank-badge rank-2';
+  } else if (total >= 1300) {
+    rankEl.innerHTML = '🥉 III разряд';
+    rankEl.className = 'rank-badge rank-3';
+  } else {
+    rankEl.innerHTML = '✖ Не сдал';
+    rankEl.className = 'rank-badge rank-fail';
+  }
+
+  // Breakdown
+  const breakdown = document.getElementById('breakdown');
+  const exNames = ['Силовое', 'Спринт', 'Кросс', 'Полоса'];
+  breakdown.innerHTML = state.scores.map((s, i) => `
+    <div class="breakdown-row">
+      <span class="breakdown-name">${exNames[i]}: ${state.names[i]}</span>
+      <span class="breakdown-pts ${s===0?'zero':''}">${s > 0 ? '+'+s : '—'}</span>
+    </div>
+  `).join('');
+}
+
+function resetAll() {
+  state.scores = [0,0,0,0];
+  state.names = ['—','—','—','—'];
+  [1,2,3,4].forEach(i => {
+    document.getElementById(`ex${i}-val`).value = '';
+    document.getElementById(`ex${i}-score`).textContent = '—';
+    document.getElementById(`ex${i}-score`).className = 'score-badge';
+    const e = document.getElementById(`ex${i}-error`);
+    if (e) e.textContent = '';
+  });
+  updateTotal();
+}
+
+function toggleTheme() {
+  const isLight = document.documentElement.classList.toggle('light');
+  document.getElementById('theme-btn').textContent = isLight ? '☀️' : '🌙';
+  localStorage.setItem('vt4-theme', isLight ? 'light' : 'dark');
+}
+
+// Init theme from storage
+(function() {
+  if (localStorage.getItem('vt4-theme') === 'light') {
+    document.documentElement.classList.add('light');
+    document.getElementById('theme-btn').textContent = '☀️';
+  }
+})();
+
+// Init
+updateTotal();
+</script>
+</body>
+</html>
